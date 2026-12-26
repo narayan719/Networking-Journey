@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python / automation environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Temporary files and packet-capture exports
+*.tmp
+*.log
+*.bak
