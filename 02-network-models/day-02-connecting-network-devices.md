@@ -1,291 +1,641 @@
+
 # Day 02 — Connecting Network Devices
 
 **Learning Path:** Network Engineering — Beginner to Professional  
-**Certification Alignment:** Cisco CCNA 200-301  
-**Simulation Environment:** Cisco Packet Tracer  
-**Document Status:** Complete (Evidence-Based Technical Report)
+**Study Track:** CCNA 200-301  
+**Lab Category:** Networking Fundamentals  
+**Platform:** Cisco Packet Tracer  
+**Lab Focus:** Ethernet Interfaces, Cable Types and Physical Connectivity
 
 ---
 
 ## 1. Overview
 
-This lab documents the physical interconnection, interface identification, and initial Layer 1/Layer 2 state verification of enterprise networking devices within Cisco Packet Tracer. The primary focus is establishing proper Ethernet cabling between like and unlike devices, enabling administrative router interfaces via the Cisco IOS Command Line Interface (CLI), and verifying physical and line protocol states across routers and switches.
+This practical lab is part of my Network Engineering learning journey, focusing on the physical connectivity of network devices and the fundamental concepts of Ethernet communication.
 
-All configurations, command outputs, and topology details in this report are strictly derived from verified practical captures.
+The objective of this exercise was to understand how different networking devices are physically interconnected within a network infrastructure, identify Ethernet interfaces, select appropriate cable types, and inspect the operational status of network interfaces using Cisco IOS commands.
 
----
+Using Cisco Packet Tracer, I designed a small network environment consisting of two workstations, two Layer 2 switches, and two routers.
+
+The exercise introduces the physical infrastructure required to establish communication between network devices and provides an understanding of how cables, interfaces, and networking hardware work together.
+
+Particular attention was given to:
+
+- Ethernet interface identification.
+- Fast Ethernet and Gigabit Ethernet.
+- Straight-through and crossover cables.
+- Physical network connections.
+- Router interface activation.
+- Switch port status verification.
+- Basic Cisco IOS troubleshooting.
 
 ## 2. Lab Objectives
 
-- Identify physical networking devices and Ethernet interface types (Fast Ethernet and Gigabit Ethernet).
-- Select appropriate Ethernet cabling (Copper Straight-Through vs. Copper Crossover) based on device classifications.
-- Access Cisco IOS devices via the CLI and transition between User EXEC, Privileged EXEC, and Global Configuration modes.
-- Administratively enable router interfaces using the `no shutdown` command.
-- Verify interface physical status and line protocol status on Cisco routers and switches.
-- Identify, diagnose, and correct common Cisco IOS CLI syntax and mode-specific errors.
+The primary objectives of this exercise were:
 
----
+1. Identify different Ethernet interfaces available on Cisco networking devices.
+2. Understand the difference between Fast Ethernet and Gigabit Ethernet interfaces.
+3. Understand the purpose and application of Ethernet cable types.
+4. Establish physical connections between PCs, switches, and routers.
+5. Understand the relationship between device types and cable selection.
+6. Configure router interfaces using Cisco IOS commands.
+7. Inspect interface operational states.
+8. Understand the difference between physical connectivity and logical network communication.
+9. Develop basic network troubleshooting skills.
 
 ## 3. Network Topology
 
-The implemented topology consists of two Cisco 2911 routers, two Cisco 2960-24TT switches, and two end-host PCs interconnected via Ethernet cabling. All physical links display green link-state indicators in Packet Tracer, confirming operational Layer 1 connectivity.
+### 3.1 Network Architecture
 
-![Day 02 Network Topology](images/day-02-topology.png)  
-*Figure 1: Complete physical topology in Cisco Packet Tracer showing operational green link indicators across all router, switch, and PC connections.*
+The lab topology consists of two separate local network segments connected through an inter-router Ethernet connection.
 
-### Logical Reconstruction (Mermaid)
+Each segment contains:
+- One workstation.
+- One Cisco Catalyst 2960 switch.
+- One Cisco 2911 router.
 
-```mermaid
-graph TB
-    subgraph Site_A["Side A"]
-        R0["Router0<br/>(Cisco 2911)"]
-        SW0["Switch0<br/>(Cisco 2960-24TT)"]
-        PC0["PC0<br/>(PC-PT)"]
-    end
+The switches provide local Layer 2 connectivity, while the routers provide Layer 3 interfaces for connecting separate networks.
 
-    subgraph Site_B["Side B"]
-        R1["Router1<br/>(Cisco 2911)"]
-        SW1["Switch1<br/>(Cisco 2960-24TT)"]
-        PC1["PC1<br/>(PC-PT)"]
-    end
+### 3.2 Logical Network Diagram
 
-    R0 ---|"Copper Crossover<br/>(Gi0/0 or Gi0/1 - Exact mapping not verified)"| R1
-    R0 ---|"Copper Straight-Through"| SW0
-    SW0 ---|"Copper Straight-Through"| PC0
-    R1 ---|"Copper Straight-Through"| SW1
-    SW1 ---|"Copper Straight-Through"| PC1
+```text
+        NETWORK SEGMENT 1              NETWORK SEGMENT 2
+
+             PC0                            PC1
+              |                              |
+         FastEthernet                   FastEthernet
+              |                              |
+         +---------+                    +---------+
+         |   SW1   |                    |   SW2   |
+         |  2960   |                    |  2960   |
+         +---------+                    +---------+
+              |                              |
+          Gi0/2                          Gi0/2
+              |                              |
+          Gi0/0                          Gi0/0
+         +---------+                    +---------+
+         |   R1    |--------------------|   R2    |
+         |  2911   |      Gi0/1         |  2911   |
+         +---------+                    +---------+
 ```
 
----
+**Note:** The diagram represents the intended physical arrangement. The router-to-router connection is a direct Ethernet link, not a configured WAN service.
 
-## 4. Network Architecture
+## 4. Device Inventory
 
-The topology demonstrates a multi-layer campus/branch interconnect design:
-- **Layer 3 (Routing):** Cisco 2911 routers (`Router0`, `Router1`) serve as network boundary devices connecting distinct LAN segments to a point-to-point router-to-router link.
-- **Layer 2 (Switching):** Cisco 2960-24TT switches (`Switch0`, `Switch1`) aggregate end-user devices and forward Ethernet frames based on MAC addresses.
-- **End Devices:** `PC0` and `PC1` represent network hosts connected to switch access ports.
+The following devices were selected for the practical exercise.
 
-> **Architectural Distinction:** This lab establishes **physical connectivity (Layer 1)** and **data link readiness (Layer 2)**. Logical IP addressing (Layer 3) is intentionally unassigned (`unassigned` in CLI output), meaning end-to-end ICMP (`ping`) reachability is not configured or tested at this stage.
+| Device | Model | Quantity | Primary Role |
+|---|---|---:|---|
+| PC | PC-PT | 2 | End-user communication |
+| Switch | Cisco Catalyst 2960 | 2 | Layer 2 connectivity |
+| Router | Cisco 2911 | 2 | Layer 3 connectivity |
+| Ethernet cables | Copper | 6 | Physical connectivity |
 
----
+### 4.1 End Devices — PCs
 
-## 5. Device Inventory
+PC0 and PC1 represent user workstations connected to their respective local network segments.
 
-| Device Name | Device Model | Role | OSI Layer | Primary Interfaces Observed |
-| :--- | :--- | :--- | :--- | :--- |
-| `Router0` | Cisco 2911 | Router | Layer 3 | `GigabitEthernet0/0`, `GigabitEthernet0/1`, `GigabitEthernet0/2`, `Vlan1` |
-| `Router1` | Cisco 2911 | Router | Layer 3 | Not verified via CLI |
-| `Switch0` | Cisco 2960-24TT | Access Switch | Layer 2 | `Fa0/1` through `Fa0/21` (truncated output) |
-| `Switch1` | Cisco 2960-24TT | Access Switch | Layer 2 | Not verified via CLI |
-| `PC0` | PC-PT | End Host | Layer 7 (Host) | Not verified via CLI/GUI |
-| `PC1` | PC-PT | End Host | Layer 7 (Host) | Not verified via CLI/GUI |
+Their functions include:
+- Generating and receiving network traffic.
+- Connecting to the network through Ethernet NICs.
+- Communicating with other network devices.
+- Supporting network testing and troubleshooting.
 
----
+### 4.2 Cisco Catalyst 2960 Switches
 
-## 6. Ethernet Interface Identification
+The Cisco Catalyst 2960 switches operate primarily at OSI Layer 2.
 
-Based on the CLI verification outputs captured in this lab, the following interface standards were observed:
+Their responsibilities include:
+- Connecting multiple Ethernet devices.
+- Learning source MAC addresses.
+- Maintaining a MAC address table.
+- Forwarding Ethernet frames.
+- Providing connectivity between local network devices.
 
-| Interface Type | Prefix / Naming | Speed | Media / Standard | Observed Device |
-| :--- | :--- | :--- | :--- | :--- |
-| **Fast Ethernet** | `Fa0/1` – `Fa0/21` | 100 Mbps (`a-100`) | `10/100BaseTX` (Copper UTP) | `Switch0` (Cisco 2960-24TT) |
-| **Gigabit Ethernet** | `Gi0/0` – `Gi0/2` | 1000 Mbps (1 Gbps) | Copper UTP | `Router0` (Cisco 2911) |
-| **SVI (Virtual)** | `Vlan1` | Virtual | Logical Layer 3 Interface | `Router0` |
+A Layer 2 switch uses MAC addresses to determine where Ethernet frames should be forwarded.
 
-### Key Technical Differences
-- **Fast Ethernet vs. Gigabit Ethernet:** Fast Ethernet supports maximum signaling rates of 100 Mbps over twisted-pair copper (`10/100BaseTX`), commonly used for access-layer switch ports (`Fa0/1`–`Fa0/24` on the 2960-24TT). Gigabit Ethernet supports up to 1000 Mbps (1 Gbps), providing higher bandwidth for router uplinks and inter-router links.
+### 4.3 Cisco 2911 Routers
 
----
+The Cisco 2911 routers provide Layer 3 networking capabilities.
 
-## 7. Ethernet Cable Types & Selection Justification
+Their responsibilities include:
+- Connecting separate IP networks.
+- Forwarding packets based on destination IP addresses.
+- Maintaining routing information.
+- Providing interfaces for connecting different network segments.
 
-In Cisco Packet Tracer, solid black lines represent **Copper Straight-Through** cables, and dashed black lines represent **Copper Crossover** cables.
+For this exercise, the routers are physically interconnected. IP addressing and routing configuration are outside the primary scope of this lab.
 
-| Connection Segment | Device Types | Cable Type Used (Topology) | Engineering Justification |
-| :--- | :--- | :--- | :--- |
-| `PC0` ↔ `Switch0` | Unlike (Host ↔ Switch) | Copper Straight-Through | Host transmits on pins 1/2 and receives on 3/6; Switch receives on 1/2 and transmits on 3/6. |
-| `Switch0` ↔ `Router0` | Unlike (Switch ↔ Router) | Copper Straight-Through | Switch transmits on 3/6 and receives on 1/2; Router transmits on 1/2 and receives on 3/6. |
-| `Router0` ↔ `Router1` | Like (Router ↔ Router) | Copper Crossover | Both routers transmit on pins 1/2; TX/RX pairs must be crossed so TX connects to RX. |
-| `Switch0` ↔ `Switch1` | Like (Switch ↔ Switch) | Copper Crossover | Both switches transmit on pins 3/6; TX/RX pairs must be crossed to prevent collisions/no-link. |
-| `Switch1` ↔ `Router1` | Unlike (Switch ↔ Router) | Copper Straight-Through | Different MDI/MDI-X pinout alignments. |
-| `PC1` ↔ `Switch1` | Unlike (Host ↔ Switch) | Copper Straight-Through | Different MDI/MDI-X pinout alignments. |
+## 5. Ethernet Interface Identification
 
-*Note: **Console cables** (rollover cables) are used for out-of-band CLI management access. While console access is referenced in the log output (`%SYS-5-CONFIG_I: Configured from console by console`), no external console cable connection is depicted in the topology screenshot.*
+An Ethernet interface is the physical or logical network port through which a device communicates with another network device.
 
----
+Different interfaces support different transmission speeds and capabilities.
 
-## 8. Physical Connection Design & Layer 1 Connectivity
+### 5.1 Fast Ethernet
 
-All six physical links visible in Figure 1 display green triangular indicators in Cisco Packet Tracer. This confirms:
-1. Correct cable type selection (TX/RX pairs aligned).
-2. Both ends of each link are powered on and administratively enabled.
-3. Layer 1 electrical signaling is established.
+Fast Ethernet provides a theoretical transmission speed of 100 Mbps.
 
-> **Important Note on `Switch0` Output:** Although the topology shows `Switch0` connected to three devices (`PC0`, `Router0`, and `Switch1`), the captured `show interfaces status` screenshot only shows `Fa0/1` in a `connected` state (`a-full`, `a-100`). Ports `Fa0/2` through `Fa0/21` are `notconnect`. The remaining ports (`Fa0/22`–`Fa0/24` and `Gi0/1`–`Gi0/2`) were not captured in the screenshot and are marked **Not verified**.
+Common interface naming:
 
----
+```text
+FastEthernet0/1
+FastEthernet0/2
+```
+
+Abbreviated form:
+
+```text
+Fa0/1
+Fa0/2
+```
+
+Fast Ethernet is commonly found on older switches and network devices.
+
+### 5.2 Gigabit Ethernet
+
+Gigabit Ethernet provides a theoretical transmission speed of 1 Gbps, equivalent to 1000 Mbps.
+
+Common interface naming:
+
+```text
+GigabitEthernet0/0
+GigabitEthernet0/1
+```
+
+Abbreviated form:
+
+```text
+Gi0/0
+Gi0/1
+```
+
+Gigabit Ethernet is commonly used for higher-speed network connections, including switch uplinks and router interfaces.
+
+### 5.3 Interface Comparison
+
+| Feature | Fast Ethernet | Gigabit Ethernet |
+|---|---|---|
+| Standard speed | 100 Mbps | 1 Gbps |
+| Equivalent speed | 0.1 Gbps | 1000 Mbps |
+| Common abbreviation | Fa | Gi |
+| Common application | Access connections | Uplinks and high-speed connections |
+
+**Important:** The actual negotiated speed depends on the capabilities and configuration of both connected interfaces.
+
+## 6. Ethernet Cable Types
+
+Ethernet cables provide the physical transmission medium between network devices.
+
+Selecting the correct cable type is an important part of establishing physical connectivity.
+
+### 6.1 Copper Straight-Through Cable
+
+A straight-through cable traditionally connects different Ethernet device types.
+
+Typical applications:
+
+- PC to Switch.
+- Router to Switch.
+
+Both cable ends use the same pin arrangement.
+
+### 6.2 Copper Crossover Cable
+
+A crossover cable traditionally connects similar Ethernet interface types.
+
+Typical applications:
+
+- Switch to Switch.
+- Router to Router.
+- PC to PC.
+
+The transmit and receive wire pairs are crossed between the two ends.
+
+### 6.3 Console Cable
+
+A console cable provides out-of-band management access to networking devices.
+
+Typical applications:
+
+- PC to Router Console.
+- PC to Switch Console.
+
+It allows an administrator to access the device CLI without requiring an operational Ethernet network connection.
+
+A console cable is not used for ordinary Ethernet data communication.
+
+### 6.4 Cable Selection Comparison
+
+| Connection | Traditional Cable |
+|---|---|
+| PC to Switch | Straight-through |
+| Router to Switch | Straight-through |
+| Switch to Switch | Crossover |
+| Router to Router Ethernet | Crossover |
+| PC to Router Ethernet | Straight-through |
+| PC to Console Port | Console |
+
+**Technical note:** Modern Ethernet equipment commonly supports Auto-MDI/MDIX, which automatically adjusts transmit and receive pair assignments. Consequently, the traditional crossover requirement is not universal. The cable-selection exercise uses the traditional rules to develop foundational knowledge.
+
+## 7. Physical Connection Design
+
+The following connection plan defines the intended physical connections between the devices.
+
+| No. | Source Device | Source Interface | Destination Device | Destination Interface | Cable |
+|---:|---|---|---|---|---|
+| 1 | PC0 | Fa0 | SW1 | Fa0/1 | Straight-through |
+| 2 | PC1 | Fa0 | SW2 | Fa0/1 | Straight-through |
+| 3 | SW1 | Gi0/1 | SW2 | Gi0/1 | Crossover |
+| 4 | SW1 | Gi0/2 | R1 | Gi0/0 | Straight-through |
+| 5 | SW2 | Gi0/2 | R2 | Gi0/0 | Straight-through |
+| 6 | R1 | Gi0/1 | R2 | Gi0/1 | Crossover |
+
+The connection plan helps ensure that every device is connected through the intended interface.
+
+It also provides a reference for troubleshooting physical connectivity problems.
+
+## 8. Physical Layer Connectivity
+
+Physical connectivity is the first requirement for communication between network devices.
+
+Before devices can exchange network traffic, the physical connection must be established successfully.
+
+The physical layer is responsible for transmitting raw bits across the communication medium.
+
+In an Ethernet environment, this involves:
+- Physical Ethernet ports.
+- Cable connections.
+- Electrical or optical signaling.
+- Link negotiation.
+- Transmission speed and duplex negotiation.
+
+### 8.1 Understanding Link Status
+
+When an Ethernet cable is connected, the interfaces attempt to establish a physical link.
+
+The operational condition of an interface is commonly represented using two states:
+
+**Interface Status:**
+
+- Up: The interface is enabled and its physical link is operational.
+- Down: The physical link is not operational or the interface cannot establish connectivity.
+
+**Line Protocol Status:**
+
+- Up: The data-link layer protocol is operational.
+- Down: The data-link layer is not operational.
+
+A common operational state is:
+
+```text
+GigabitEthernet0/0    up    up
+```
+
+This indicates that both the physical interface and its line protocol are operational.
+
+An interface can also show:
+
+```text
+GigabitEthernet0/0    administratively down    down
+```
+
+This indicates that the interface has been manually disabled through its configuration.
 
 ## 9. Router Interface Configuration
 
-On Cisco routers, physical interfaces are **administratively shut down by default** as a security precaution. Initially, `Router0` displayed all Gigabit Ethernet interfaces as `administratively down / down`.
+Cisco router Ethernet interfaces may be administratively disabled by default.
 
-![Router Interface Configuration](images/day-02-router-configuration.png)  
-*Figure 2: Initial CLI inspection on Router0, enabling GigabitEthernet0/0 and GigabitEthernet0/1 with `no shutdown`, and observing link-state transitions.*
+The `no shutdown` command enables an administratively disabled interface.
 
-### Configuration Sequence Applied on `Router0`
+### 9.1 Accessing Privileged EXEC Mode
 
-```ios
-Router>enable
-Router#show ip interface brief
-Interface              IP-Address      OK? Method Status                Protocol
-GigabitEthernet0/0     unassigned      YES unset  administratively down down
-GigabitEthernet0/1     unassigned      YES unset  administratively down down
-GigabitEthernet0/2     unassigned      YES unset  administratively down down
-Vlan1                  unassigned      YES unset  administratively down down
+The router CLI initially displays a user EXEC prompt:
 
-Router#configure terminal
-Enter configuration commands, one per line.  End with CNTL/Z.
-Router(config)#interface gigabitEthernet0/0
-Router(config-if)#no shutdown
-
-%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up
-%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to up
-
-Router(config-if)#exit
-Router(config)#interface gigabitEthernet0/1
-Router(config-if)#no shutdown
-
-%LINK-5-CHANGED: Interface GigabitEthernet0/1, changed state to up
-
-Router(config-if)#exit
-Router(config)#end
-%SYS-5-CONFIG_I: Configured from console by console
+```text
+Router>
 ```
 
-### Engineering Analysis of Interface Transitions
-- **`GigabitEthernet0/0`:** Immediately transitioned to `up / up` (both physical link and line protocol operational) after `no shutdown`, confirming an active, properly cabled remote device.
-- **`GigabitEthernet0/1`:** Initially transitioned to `up / down` (physical link `up`, line protocol `down`) immediately after `no shutdown`. In the subsequent verification capture (Figure 3), `GigabitEthernet0/1` stabilized to `up / up`, confirming the remote interface completed negotiation/came online.
-- **`GigabitEthernet0/2` and `Vlan1`:** Intentionally left `administratively down / down` as they are unused.
+Enter privileged EXEC mode:
 
----
-
-## 10. Interface Status Verification
-
-### Router Verification (`Router0`)
-Following configuration and remote-end activation, `show ip interface brief` was executed from User EXEC mode to confirm final operational states:
-
-![Router Interface Verification](images/day-02-interface-verification.png)  
-*Figure 3: Final verification on Router0 confirming both GigabitEthernet0/0 and GigabitEthernet0/1 are operational (`up / up`).*
-
-```ios
-Router>show ip interface brief
-Interface              IP-Address      OK? Method Status                Protocol
-GigabitEthernet0/0     unassigned      YES unset  up                    up
-GigabitEthernet0/1     unassigned      YES unset  up                    up
-GigabitEthernet0/2     unassigned      YES unset  administratively down down
-Vlan1                  unassigned      YES unset  administratively down down
+```bash
+enable
 ```
 
-### Switch Verification (`Switch0`)
-Unlike routers, Cisco Catalyst switch ports are **administratively enabled by default**. On `Switch0`, `show interfaces status` was executed in Privileged EXEC mode to inspect Layer 2 port states:
+The prompt changes to:
 
-![Switch Interface Status](images/day-02-switch-status.png)  
-*Figure 4: Partial output of `show interfaces status` on Switch0 confirming Fa0/1 is connected at 100 Mbps Full Duplex.*
-
-```ios
-Switch>enable
-Switch#show interfaces status
-Port      Name               Status       Vlan       Duplex  Speed Type
-Fa0/1                        connected    1          a-full  a-100 10/100BaseTX
-Fa0/2                        notconnect   1          auto    auto  10/100BaseTX
-...
-Fa0/21                       notconnect   1          auto    auto  10/100BaseTX
+```text
+Router#
 ```
 
-#### Output Breakdown (`Fa0/1`)
-- **Status (`connected`):** Physical link is established with an active remote device.
-- **Vlan (`1`):** Assigned to the default VLAN 1.
-- **Duplex (`a-full`):** Auto-negotiated Full Duplex (simultaneous transmit and receive).
-- **Speed (`a-100`):** Auto-negotiated 100 Mbps (Fast Ethernet).
-- **Type (`10/100BaseTX`):** Standard copper twisted-pair Ethernet interface.
+### 9.2 Entering Global Configuration Mode
 
----
+```bash
+configure terminal
+```
 
-## 11. Summary of Cisco IOS Commands
+The prompt changes to:
 
-| Command | IOS Mode | Purpose |
-| :--- | :--- | :--- |
-| `enable` | User EXEC (`>`) | Transitions to Privileged EXEC mode (`#`). |
-| `configure terminal` | Privileged EXEC (`#`) | Enters Global Configuration mode (`(config)#`). |
-| `interface gigabitEthernet0/x` | Global Config (`(config)#`) | Enters Interface Configuration mode for the specified port. |
-| `no shutdown` | Interface Config (`(config-if)#`) | Administratively enables the interface (removes shutdown state). |
-| `exit` / `end` | Config / Sub-config | Steps back one mode (`exit`) or returns directly to Privileged EXEC (`end`). |
-| `show ip interface brief` | User / Privileged EXEC | Displays a concise summary of Layer 3 IP addresses, Layer 1 Status, and Layer 2 Protocol states. |
-| `show interfaces status` | Privileged EXEC (Switch) | Displays Layer 2 switch port status, VLAN assignment, duplex, speed, and media type. |
+```text
+Router(config)#
+```
 
----
+### 9.3 Enabling the Connected Interfaces
 
-## 12. Troubleshooting Methodology & CLI Errors Observed
+For Router R1:
 
-During practical execution, four distinct CLI issues were encountered and resolved. Documenting these errors reinforces proper Cisco IOS troubleshooting habits:
+```bash
+interface gigabitEthernet0/0
+no shutdown
+exit
 
-| Error Encountered | CLI Output / Indicator | Root Cause | Resolution |
-| :--- | :--- | :--- | :--- |
-| `Router>enable show ip imterface brief` | `% Invalid input detected at '^' marker.` | Combined two separate commands on one line, plus a typo (`imterface`). | Execute `enable` first, press Enter, then run `show ip interface brief`. |
-| `Router#show interface status` | `% Invalid input detected at '^' marker.` | `show interfaces status` is a Catalyst Switch (Layer 2) command, not supported on Cisco 2911 IOS routers in Packet Tracer. | Use `show ip interface brief` on routers to verify interface status. |
-| `Router>show ip interface btief` | `% Invalid input detected at '^' marker.` | Typographical error (`btief` instead of `brief`). | Re-enter command with correct spelling or use `Tab` auto-completion. |
-| `Gi0/1` Status `up`, Protocol `down` | Observed after `no shutdown` (Figure 2) | Layer 1 was enabled on `Router0`, but the connected remote interface had not yet completed negotiation or come up. | Enable the remote end interface and re-verify (`up / up` confirmed in Figure 3). |
+interface gigabitEthernet0/1
+no shutdown
+exit
+```
 
----
+Repeat the same procedure on Router R2 for its connected interfaces.
+
+Exit configuration mode:
+
+```bash
+end
+```
+
+### 9.4 Verifying Router Interfaces
+
+Use:
+
+```bash
+show ip interface brief
+```
+
+This command provides a summarized view of:
+- Interface names.
+- IP addresses.
+- Interface status.
+- Line protocol status.
+
+Expected operational state for connected and enabled interfaces:
+
+```text
+Interface              IP-Address    Status    Protocol
+GigabitEthernet0/0     unassigned    up        up
+GigabitEthernet0/1     unassigned    up        up
+```
+
+The above is an illustrative expected result, not recorded lab output.
+
+No IP addresses are assigned in this exercise.
+
+## 10. Switch Interface Verification
+
+Switch interface verification is necessary to confirm that Ethernet ports are operational.
+
+During the lab, the following command was initially attempted:
+
+```bash
+show interface status
+```
+
+The switch returned:
+
+```text
+% Invalid input detected at '^' marker.
+```
+
+### 10.1 Understanding the CLI Error
+
+The command was entered using the singular keyword `interface`.
+
+The appropriate command on supported Cisco IOS switch platforms is:
+
+```bash
+show interfaces status
+```
+
+The command uses the plural keyword `interfaces`.
+
+### 10.2 Correct Verification Procedure
+
+First, enter privileged EXEC mode:
+
+```bash
+enable
+```
+
+Then execute:
+
+```bash
+show interfaces status
+```
+
+This command provides a summary of switch interfaces, including:
+
+- Port identifier.
+- Port name.
+- Operational status.
+- VLAN assignment.
+- Duplex mode.
+- Speed.
+- Media type.
+
+### 10.3 Alternative Verification Command
+
+If the switch model or Packet Tracer IOS implementation does not support the status command, use:
+
+```bash
+show interfaces
+```
+
+For an individual port:
+
+```bash
+show interfaces fastEthernet0/1
+```
+
+For the Gigabit Ethernet interface:
+
+```bash
+show interfaces gigabitEthernet0/1
+```
+
+These commands provide more detailed interface information.
+
+**Troubleshooting lesson:** Cisco IOS commands must be entered using the correct syntax. The available command set can also differ between device models and simulated IOS implementations.
+
+## 11. Verification Methodology
+
+The following checks should be performed before considering the physical connectivity lab complete.
+
+| No. | Verification | Method | Expected Result |
+|---:|---|---|---|
+| 1 | PC connections | Inspect Packet Tracer links | Correct ports connected |
+| 2 | Switch connections | Inspect port indicators | Operational links |
+| 3 | Router connections | `show ip interface brief` | Connected interfaces up/up |
+| 4 | Switch interfaces | `show interfaces status` | Connected ports connected |
+| 5 | Cable selection | Inspect physical topology | Correct intended cable types |
+| 6 | Interface activation | `no shutdown` | Interfaces enabled |
+
+Physical connectivity does not automatically prove that end-to-end IP communication works.
+
+IP addressing, routing and other logical configurations are separate requirements.
+
+## 12. Troubleshooting Methodology
+
+Network troubleshooting should follow a systematic process rather than changing configurations randomly.
+
+### Problem 1: Interface is administratively down
+
+**Possible cause:** The router interface has been disabled in its configuration.
+
+**Verification:**
+
+```bash
+show ip interface brief
+```
+
+**Solution:**
+
+```bash
+configure terminal
+interface gigabitEthernet0/0
+no shutdown
+```
+
+### Problem 2: Interface remains down
+
+Possible causes include:
+
+- Ethernet cable is disconnected.
+- Incorrect interface was selected.
+- The connected device is powered off.
+- Incorrect cable or incompatible physical interface.
+- Remote interface is disabled.
+
+**Troubleshooting approach:**
+
+1. Inspect the cable connections.
+2. Verify the selected interfaces.
+3. Check the status of both connected devices.
+4. Confirm that the remote interface is enabled.
+5. Recheck the interface status.
+
+### Problem 3: Invalid IOS Command
+
+Possible cause:
+
+- Incorrect command syntax.
+- Incorrect keyword.
+- Command entered in an unsupported mode.
+- Device model does not support the command.
+
+**Troubleshooting approach:**
+
+Use Cisco IOS help:
+
+```bash
+?
+```
+
+For command completion:
+
+```bash
+show interfaces ?
+```
+
+The question mark displays available commands or parameters at the current position.
+
+This is a useful skill when working with Cisco devices.
 
 ## 13. Key Concepts Demonstrated
 
-- **Physical vs. Logical Connectivity:** Physical links can be `up / up` with green indicators while logical IP addresses remain `unassigned`.
-- **Layer 1 vs. Layer 2 Status:** `Status` indicates physical signaling (Layer 1), while `Protocol` indicates framing and keepalive/negotiation readiness (Layer 2).
-- **Routers vs. Switches:** Router interfaces default to `administratively down` and require `no shutdown`; switch ports default to active (`notconnect` until a cable is inserted).
-- **CLI Context Awareness:** Commands such as `show interfaces status` are platform-specific (switches), whereas `show ip interface brief` works across both routers and switches.
+This lab introduces and reinforces the following networking concepts:
+
+- Physical Network Connectivity.
+- Ethernet Communication.
+- Fast Ethernet.
+- Gigabit Ethernet.
+- Ethernet Interface Identification.
+- Straight-Through Cables.
+- Crossover Cables.
+- Console Connections.
+- Layer 1 Fundamentals.
+- Layer 2 Switching.
+- Router Interfaces.
+- Cisco IOS Command-Line Interface.
+- Interface Activation.
+- Interface Status Verification.
+- Network Troubleshooting.
+
+## 14. What I Learned
+
+This practical exercise helped strengthen my understanding of how network devices are physically interconnected and how Ethernet interfaces operate within a network infrastructure.
+
+I learned that network connectivity begins with the correct physical connections between devices. Selecting the correct interface and cable type is important when designing and implementing a network.
+
+I also explored the difference between Fast Ethernet and Gigabit Ethernet and learned how interface naming conventions identify different network ports.
+
+Another important learning outcome was understanding the role of the `no shutdown` command in enabling router interfaces.
+
+During switch verification, I encountered an invalid command error while attempting to inspect interface status. This highlighted the importance of accurate Cisco IOS command syntax and the usefulness of built-in CLI assistance.
+
+The exercise also reinforced the distinction between physical connectivity and logical communication. A physically connected network does not necessarily mean that devices can exchange IP packets successfully. Additional configurations, including IP addressing and routing, may be required.
+
+This knowledge provides a foundation for subsequent practical exercises involving IPv4 addressing, VLANs, routing and network troubleshooting.
+
+## 15. Skills Practiced
+
+- Cisco Packet Tracer Network Design.
+- Network Device Identification.
+- Ethernet Interface Identification.
+- Cable Selection.
+- Physical Network Connectivity.
+- Router Interface Management.
+- Cisco IOS CLI Navigation.
+- Interface Status Verification.
+- Basic Network Troubleshooting.
+- Technical Network Documentation.
+
+## 16. Tools and Technologies
+
+| Tool / Technology | Purpose |
+|---|---|
+| Cisco Packet Tracer | Network simulation |
+| Cisco Catalyst 2960 | Layer 2 switching |
+| Cisco 2911 | Routing |
+| Ethernet | Network connectivity |
+| IPv4 | Network-layer addressing concepts |
+| Cisco IOS CLI | Device configuration and verification |
+
+## 17. Practical Evidence
+
+The following evidence should be attached to this report after the corresponding tests have been performed.
+
+| Evidence | Description | Status |
+|---|---|---|
+| Topology screenshot | Complete Packet Tracer topology | To be attached |
+| Router R1 output | `show ip interface brief` | To be verified |
+| Router R2 output | `show ip interface brief` | To be verified |
+| Switch SW1 output | Interface status | To be verified |
+| Switch SW2 output | Interface status | To be verified |
+| Packet Tracer project | `.pkt` project file | To be saved |
+
+## 18. Conclusion
+
+This lab provided practical exposure to the physical connectivity requirements of a small network infrastructure.
+
+By working with PCs, Cisco Catalyst switches and Cisco routers, I explored Ethernet interface identification, cable selection, physical connection design and interface verification.
+
+The exercise also introduced basic Cisco IOS troubleshooting practices, particularly the importance of command syntax and interface operational states.
+
+Understanding these fundamentals is essential before moving toward more advanced network engineering topics such as VLAN configuration, trunking, inter-VLAN routing, static routing and dynamic routing protocols.
+
+**Next Practical:** Day 03 — OSI Model, DHCP and Packet Analysis.
 
 ---
 
-## 14. What I Learned & Skills Practiced
-
-- Selecting and justifying straight-through vs. crossover Ethernet cables based on device layers.
-- Navigating Cisco IOS privilege levels efficiently using `enable`, `configure terminal`, `exit`, and `end`.
-- Interpreting `%LINK-5-CHANGED` and `%LINEPROTO-5-UPDOWN` syslog messages during interface bring-up.
-- Reading `show ip interface brief` and `show interfaces status` tables to verify Layer 1/Layer 2 health.
-- Diagnosing `% Invalid input detected` errors using the caret (`^`) indicator.
-
----
-
-## 15. Tools and Technologies
-
-- **Cisco Packet Tracer** (Network simulation platform)
-- **Cisco IOS CLI** (Router and switch operating system interface)
-- **Markdown & Mermaid.js** (Technical documentation and version-controlled topology visualization)
-
----
-
-## 16. Practical Evidence Summary
-
-| Evidence File | Original Screenshot | Purpose in Documentation |
-| :--- | :--- | :--- |
-| `images/day-02-topology.png` | `Screen Shot 2026-12-29 at 21.31.31.png` | Visual proof of complete topology and green Layer 1 link states. |
-| `images/day-02-router-configuration.png` | `Screen Shot 2026-12-29 at 11.35.51.png` | Evidence of `Router0` CLI configuration, `no shutdown`, and initial errors. |
-| `images/day-02-interface-verification.png` | `Screen Shot 2026-12-29 at 15.28.15.png` | Final `Router0` verification showing `Gi0/0` and `Gi0/1` as `up / up`. |
-| `images/day-02-switch-status.png` | `Screen Shot 2026-12-29 at 15.31.09.png` | `Switch0` Layer 2 verification (`Fa0/1` connected, `a-full`, `a-100`). |
-
-*Note: Two uploaded screenshots (`15.28.56.png` and `15.31.37.png`) were identified as duplicates and intentionally excluded to maintain repository cleanliness.*
-
----
-
-## 17. Conclusion
-
-The physical interconnection and initial Layer 1/Layer 2 verification of the Day 02 network topology were successfully completed. All six physical Ethernet links in Cisco Packet Tracer display operational green status indicators. On `Router0`, both active Gigabit Ethernet interfaces (`Gi0/0` and `Gi0/1`) were administratively enabled and verified in the `up / up` state. On `Switch0`, Fast Ethernet port `Fa0/1` was verified as `connected` with auto-negotiated Full Duplex at 100 Mbps. The network is now physically ready for Layer 3 IP addressing in subsequent labs.
-
----
-
-## 18. References
-
-- Cisco CCNA 200-301 Official Exam Topics (Domain 1: Network Fundamentals)
-- Cisco IOS Interface and Hardware Component Command Reference (`show ip interface brief`, `show interfaces status`)
-- IEEE 802.3 Ethernet Standards (`100BASE-TX` / `1000BASE-T`)
+**Repository:** Networking Journey  
+**Lab Day:** 02  
+**Lab Status:** In progress — final physical connectivity verification and evidence pending.
